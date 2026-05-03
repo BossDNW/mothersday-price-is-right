@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Jeopardy! · Xtra Foods vs Cost Cutters</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(145deg, #01011a 0%, #0a1f3a 100%);
+            font-family: 'Segoe UI', 'Arial', 'Impact', system-ui, sans-serif;
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* main game container — centered, with top padding */
+        .game-container {
+            max-width: 1400px;
+            width: 100%;
+            margin: 20px auto 0 auto;
+            background: rgba(0, 0, 20, 0.55);
+            border-radius: 72px;
+            padding: 28px 24px 36px 24px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(2px);
+        }
+
+        /* top bar with toggle + reset button */
+        .top-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 32px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .mode-toggle {
+            display: flex;
+            gap: 24px;
+            background: #00000066;
+            padding: 8px 28px;
+            border-radius: 60px;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .mode-btn {
+            background: #2e3b4e;
+            border: none;
+            font-size: 1.3rem;
+            font-weight: bold;
+            padding: 10px 36px;
+            border-radius: 50px;
+            cursor: pointer;
+            color: #dfe6ff;
+            transition: all 0.15s ease;
+            box-shadow: 0 2px 6px black;
+            font-family: inherit;
+            letter-spacing: 1px;
+        }
+
+        .mode-btn.active {
+            background: #ffb347;
+            color: #1f2a44;
+            box-shadow: 0 0 12px #ffcd7e;
+        }
+
+        .reset-btn {
+            background: #6b2e5f;
+            border: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 8px 32px;
+            border-radius: 50px;
+            cursor: pointer;
+            color: #ffe6c7;
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 0 #3a1e33;
+            font-family: inherit;
+            letter-spacing: 1px;
+        }
+
+        .reset-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #3a1e33;
+        }
+
+        /* categories row (just visual headers) */
+        .categories-row {
+            display: flex;
+            gap: 28px;
+            justify-content: center;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+        }
+
+        .category-card {
+            flex: 1;
+            min-width: 240px;
+            background: linear-gradient(135deg, #102a5e, #07122e);
+            border-radius: 48px;
+            padding: 16px 12px;
+            text-align: center;
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.4);
+            border-bottom: 5px solid #ffcd7e;
+        }
+
+        .category-title {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #FFE484;
+            text-shadow: 2px 2px 0 #8b5a2b;
+        }
+
+        .category-sub {
+            font-size: 0.75rem;
+            color: #c2dbff;
+            margin-top: 6px;
+            opacity: 0.9;
+        }
+
+        /* board columns */
+        .jeopardy-board {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 28px;
+            justify-content: center;
+        }
+
+        .category-column {
+            flex: 1;
+            min-width: 280px;
+            background: #041428b3;
+            border-radius: 42px;
+            padding: 16px 12px 24px 12px;
+            backdrop-filter: blur(4px);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.6), 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .column-header {
+            text-align: center;
+            font-size: 1.45rem;
+            font-weight: bold;
+            background: #ffcd7e;
+            width: 100%;
+            padding: 8px 0;
+            border-radius: 60px;
+            margin-bottom: 20px;
+            color: #1f2a44;
+            letter-spacing: 1px;
+        }
+
+        .value-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+            gap: 14px;
+        }
+
+        /* tile style */
+        .jeopardy-tile {
+            background: radial-gradient(circle at 30% 20%, #1f4a8c, #0a2351);
+            border-radius: 24px;
+            text-align: center;
+            padding: 18px 6px;
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #ffd966;
+            text-shadow: 0 2px 0 #5a2e0e;
+            box-shadow: 0 8px 0 #03102a;
+            cursor: pointer;
+            transition: 0.07s linear;
+            border: 1px solid rgba(255, 215, 120, 0.4);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .jeopardy-tile .tile-number {
+            display: block;
+        }
+
+        /* used/greyed out in play mode */
+        .jeopardy-tile.used {
+            background: #2c4d6e;
+            box-shadow: 0 3px 0 #041028;
+            color: #bdaa7a;
+            text-shadow: none;
+            filter: grayscale(0.35);
+            transform: translateY(2px);
+            cursor: default;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        /* edit mode override: even used tiles become clickable for upload, and no grey-out */
+        body.edit-mode .jeopardy-tile.used {
+            pointer-events: auto !important;
+            filter: grayscale(0.1);
+            cursor: pointer;
+            opacity: 1;
+            transform: translateY(0);
+            background: radial-gradient(circle at 30% 20%, #2f5a8c, #0e2a4e);
+            box-shadow: 0 8px 0 #03102a;
+        }
+
+        body.edit-mode .jeopardy-tile:hover {
+            transform: scale(0.97);
+            background: radial-gradient(circle at 30% 20%, #3a74aa, #1a3f6e);
+        }
+
+        /* upload badge inside tile (edit mode only) */
+        .upload-badge {
+            position: absolute;
+            bottom: 4px;
+            right: 8px;
+            font-size: 0.6rem;
+            background: #000000cc;
+            color: #ffea80;
+            border-radius: 30px;
+            padding: 2px 8px;
+            font-weight: normal;
+            pointer-events: none;
+            white-space: nowrap;
+            font-family: monospace;
+        }
+
+        /* modal for image display */
+        .image-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.94);
+            backdrop-filter: blur(14px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .modal-content {
+            background: #0f172ad9;
+            border-radius: 64px;
+            padding: 20px;
+            max-width: 85vw;
+            max-height: 80vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #ffcf6e;
+        }
+
+        .modal-content img {
+            max-width: 100%;
+            max-height: 70vh;
+            border-radius: 48px;
+            box-shadow: 0 10px 30px black;
+        }
+
+        .close-modal {
+            margin-top: 28px;
+            background: #ffb347;
+            border: none;
+            font-size: 1.3rem;
+            font-weight: bold;
+            padding: 8px 42px;
+            border-radius: 60px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #7a3e10;
+            transition: 0.05s linear;
+        }
+
+        .close-modal:active {
+            transform: translateY(2px);
+        }
+
+        .modal-caption {
+            margin-top: 16px;
+            color: #ffeaac;
+            font-size: 1.1rem;
+            background: #000000aa;
+            padding: 5px 24px;
+            border-radius: 40px;
+            text-align: center;
+        }
+
+        /* simple footer note */
+        .info-footer {
+            text-align: center;
+            margin-top: 32px;
+            font-size: 0.75rem;
+            color: #b9c8ff;
+            background: #020c1a80;
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 5px 24px;
+            border-radius: 50px;
+        }
+
+        @media (max-width: 700px) {
+            .jeopardy-tile { font-size: 1.3rem; padding: 12px 4px; }
+            .category-title { font-size: 1.4rem; }
+            .mode-btn { padding: 6px 20px; font-size: 1rem; }
+            .reset-btn { padding: 6px 20px; font-size: 1rem; }
+            .game-container { padding: 20px 16px 28px; }
+            .top-bar { gap: 16px; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <!-- top bar: toggle buttons + reset button -->
+    <div class="top-bar">
+        <div class="mode-toggle">
+            <button id="editModeBtn" class="mode-btn active">✏️ EDIT MODE</button>
+            <button id="playModeBtn" class="mode-btn">🎮 PLAY MODE</button>
+        </div>
+        <button id="resetPlayBtn" class="reset-btn">🔄 RESET (Play Mode)</button>
+    </div>
+
+    <!-- category headers -->
+    <div class="categories-row">
+        <div class="category-card">
+            <div class="category-title">✨ XTRA FOODS ✨</div>
+            <div class="category-sub">click tile in EDIT to upload image</div>
+        </div>
+        <div class="category-card">
+            <div class="category-title">💰 COST CUTTERS 💰</div>
+            <div class="category-sub">click tile in EDIT to upload image</div>
+        </div>
+    </div>
+
+    <!-- dynamic jeopardy board -->
+    <div class="jeopardy-board" id="jeopardyBoard"></div>
+    <div class="info-footer">
+        📌 EDIT: click any tile → upload image (PNG/JPG). 🎮 PLAY: click tile → reveals image → tile greys out.<br>
+        🔄 RESET button (visible in Play mode) clears all greyed tiles so you can play again.
+    </div>
+</div>
+
+<!-- modal for play mode image preview -->
+<div id="imageModal" class="image-modal">
+    <div class="modal-content">
+        <img id="modalImage" src="" alt="Board Image">
+    </div>
+    <div class="modal-caption" id="modalCaption"></div>
+    <button class="close-modal" id="closeModalBtn">✖ CLOSE</button>
+</div>
+
+<script>
+    // -------------------------------
+    // DATA: each category stores image dataURLs (null if not uploaded)
+    // used flags for play mode (true = already clicked & disabled)
+    let categoryAImages = new Array(20).fill(null);   // indices 1..19
+    let categoryBImages = new Array(20).fill(null);
+    let usedA = new Array(20).fill(false);
+    let usedB = new Array(20).fill(false);
+    
+    let currentMode = "edit";   // 'edit' or 'play'
+    
+    // DOM elements
+    const boardContainer = document.getElementById('jeopardyBoard');
+    const editBtn = document.getElementById('editModeBtn');
+    const playBtn = document.getElementById('playModeBtn');
+    const resetPlayBtn = document.getElementById('resetPlayBtn');
+    
+    // Modal elements
+    const modal = document.getElementById('imageModal');
+    const modalImg = document.getElementById('modalImage');
+    const modalCaptionSpan = document.getElementById('modalCaption');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    
+    // ----- helper: close modal -----
+    function closeModalFunc() {
+        modal.style.display = 'none';
+        modalImg.src = '';
+    }
+    
+    function openModal(imageSrc, titleText) {
+        modalImg.src = imageSrc;
+        modalCaptionSpan.innerText = titleText;
+        modal.style.display = 'flex';
+    }
+    
+    // ----- localStorage persistence (images stay after refresh) -----
+    function saveToLocalStorage() {
+        try {
+            localStorage.setItem('jeopardy_catA_images', JSON.stringify(categoryAImages));
+            localStorage.setItem('jeopardy_catB_images', JSON.stringify(categoryBImages));
+            localStorage.setItem('jeopardy_usedA', JSON.stringify(usedA));
+            localStorage.setItem('jeopardy_usedB', JSON.stringify(usedB));
+        } catch(e) { console.warn(e); }
+    }
+    
+    function loadFromLocalStorage() {
+        const storedA = localStorage.getItem('jeopardy_catA_images');
+        const storedB = localStorage.getItem('jeopardy_catB_images');
+        const usedAstore = localStorage.getItem('jeopardy_usedA');
+        const usedBstore = localStorage.getItem('jeopardy_usedB');
+        if (storedA) {
+            try {
+                const parsed = JSON.parse(storedA);
+                if (Array.isArray(parsed) && parsed.length === 20) categoryAImages = parsed;
+            } catch(e) {}
+        }
+        if (storedB) {
+            try {
+                const parsed = JSON.parse(storedB);
+                if (Array.isArray(parsed) && parsed.length === 20) categoryBImages = parsed;
+            } catch(e) {}
+        }
+        if (usedAstore) {
+            try {
+                const parsed = JSON.parse(usedAstore);
+                if (Array.isArray(parsed) && parsed.length === 20) usedA = parsed;
+            } catch(e) {}
+        }
+        if (usedBstore) {
+            try {
+                const parsed = JSON.parse(usedBstore);
+                if (Array.isArray(parsed) && parsed.length === 20) usedB = parsed;
+            } catch(e) {}
+        }
+    }
+    
+    // convert uploaded file to dataURL
+    function fileToDataURL(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(file);
+        });
+    }
+    
+    // update single tile UI: number, badge (edit mode only), used class (play mode)
+    function updateTileUI(tileElement, category, index) {
+        const hasImage = (category === 'A' ? categoryAImages[index] : categoryBImages[index]) !== null;
+        const isUsed = (category === 'A' ? usedA[index] : usedB[index]);
+        
+        // ensure tile number is correct
+        const numberSpan = tileElement.querySelector('.tile-number');
+        if (numberSpan) numberSpan.innerText = index;
+        
+        // handle edit mode badge
+        if (currentMode === 'edit') {
+            let badge = tileElement.querySelector('.upload-badge');
+            if (!badge) {
+                badge = document.createElement('div');
+                badge.className = 'upload-badge';
+                tileElement.appendChild(badge);
+            }
+            if (hasImage) {
+                badge.innerText = '✓ image';
+                badge.style.background = '#1f8a4c';
+            } else {
+                badge.innerText = '📷 upload';
+                badge.style.background = '#000000aa';
+            }
+        } else {
+            // play mode: remove badge if exists
+            const badge = tileElement.querySelector('.upload-badge');
+            if (badge) badge.remove();
+        }
+        
+        // apply used class only in play mode, and only if used flag true
+        if (currentMode === 'play' && isUsed) {
+            tileElement.classList.add('used');
+        } else {
+            tileElement.classList.remove('used');
+        }
+        
+        // extra safety for edit mode: never have 'used' style
+        if (currentMode === 'edit') {
+            tileElement.classList.remove('used');
+        }
+    }
+    
+    // refresh all tiles UI after mode switch or upload
+    function refreshAllTilesUI() {
+        const tiles = document.querySelectorAll('.jeopardy-tile');
+        tiles.forEach(tile => {
+            const cat = tile.getAttribute('data-cat');
+            const idx = parseInt(tile.getAttribute('data-idx'));
+            if (cat === 'A') updateTileUI(tile, 'A', idx);
+            else if (cat === 'B') updateTileUI(tile, 'B', idx);
+        });
+    }
+    
+    // ---------- RESET FUNCTION: Clears all used flags (greyed tiles in play mode) ----------
+    function resetPlayModeState() {
+        // Reset both categories' used flags to false (all tiles become active again)
+        for (let i = 1; i <= 19; i++) {
+            usedA[i] = false;
+            usedB[i] = false;
+        }
+        saveToLocalStorage();
+        
+        // If current mode is 'play', we need to visually refresh all tiles,
+        // removing the 'used' class and restoring pointer-events.
+        if (currentMode === 'play') {
+            const tiles = document.querySelectorAll('.jeopardy-tile');
+            tiles.forEach(tile => {
+                tile.classList.remove('used');
+                tile.style.pointerEvents = 'auto';
+                const cat = tile.getAttribute('data-cat');
+                const idx = parseInt(tile.getAttribute('data-idx'));
+                // update UI to reflect used=false (badges already removed in play mode)
+                if (cat === 'A') updateTileUI(tile, 'A', idx);
+                else if (cat === 'B') updateTileUI(tile, 'B', idx);
+            });
+        } else {
+            // If we're in edit mode, just refresh UI so that if user later switches to play mode, fresh state appears.
+            refreshAllTilesUI();
+        }
+        
+        // Optional: subtle feedback
+        const resetBtn = document.getElementById('resetPlayBtn');
+        const originalText = resetBtn.innerText;
+        resetBtn.innerText = '✓ RESET DONE!';
+        setTimeout(() => {
+            if (resetBtn) resetBtn.innerText = originalText;
+        }, 1200);
+    }
+    
+    // ---------- EDIT MODE: upload image handler ----------
+    async function handleEditTileClick(category, tileNumber, tileElement) {
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/jpeg, image/png, image/jpg, image/webp';
+        fileInput.style.display = 'none';
+        document.body.appendChild(fileInput);
+        
+        fileInput.onchange = async (event) => {
+            const file = event.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                try {
+                    const dataUrl = await fileToDataURL(file);
+                    if (category === 'A') {
+                        categoryAImages[tileNumber] = dataUrl;
+                        usedA[tileNumber] = false;   // reset used flag when new image uploaded
+                    } else {
+                        categoryBImages[tileNumber] = dataUrl;
+                        usedB[tileNumber] = false;
+                    }
+                    saveToLocalStorage();
+                    updateTileUI(tileElement, category, tileNumber);
+                } catch (err) {
+                    alert("Failed to read image file.");
+                }
+            } else {
+                alert("Please select a valid image (PNG, JPG).");
+            }
+            document.body.removeChild(fileInput);
+        };
+        fileInput.click();
+    }
+    
+    // ---------- PLAY MODE: reveal image & mark used ----------
+    function handlePlayTileClick(category, tileNumber, tileElement) {
+        let isUsed = (category === 'A') ? usedA[tileNumber] : usedB[tileNumber];
+        if (isUsed) return;  // extra safety, but css also blocks pointer-events
+        
+        let imageData = (category === 'A') ? categoryAImages[tileNumber] : categoryBImages[tileNumber];
+        if (!imageData) {
+            alert(`⚠️ No image for ${category === 'A' ? 'Xtra Foods' : 'Cost Cutters'} Tile ${tileNumber}. Switch to EDIT mode to upload.`);
+            return;
+        }
+        const categoryName = category === 'A' ? 'XTRA FOODS' : 'COST CUTTERS';
+        openModal(imageData, `${categoryName} · Tile ${tileNumber}`);
+        
+        // mark tile as used
+        if (category === 'A') usedA[tileNumber] = true;
+        else usedB[tileNumber] = true;
+        saveToLocalStorage();
+        
+        // update UI: now used -> grey out, disable future clicks
+        updateTileUI(tileElement, category, tileNumber);
+        // ensure pointer-events: none through .used class
+        tileElement.classList.add('used');
+        tileElement.style.pointerEvents = 'none';
+    }
+    
+    // ---------- BUILD BOARD (fresh with event listeners) ----------
+    function buildBoard() {
+        boardContainer.innerHTML = '';
+        
+        // Column A : XTRA FOODS
+        const colA = document.createElement('div');
+        colA.className = 'category-column';
+        const headerA = document.createElement('div');
+        headerA.className = 'column-header';
+        headerA.innerText = '⭐ XTRA FOODS ⭐';
+        colA.appendChild(headerA);
+        const gridA = document.createElement('div');
+        gridA.className = 'value-grid';
+        
+        for (let i = 1; i <= 19; i++) {
+            const tile = document.createElement('div');
+            tile.className = 'jeopardy-tile';
+            const span = document.createElement('span');
+            span.className = 'tile-number';
+            span.innerText = i;
+            tile.appendChild(span);
+            tile.setAttribute('data-cat', 'A');
+            tile.setAttribute('data-idx', i);
+            gridA.appendChild(tile);
+        }
+        colA.appendChild(gridA);
+        
+        // Column B : COST CUTTERS
+        const colB = document.createElement('div');
+        colB.className = 'category-column';
+        const headerB = document.createElement('div');
+        headerB.className = 'column-header';
+        headerB.innerText = '✂️ COST CUTTERS ✂️';
+        colB.appendChild(headerB);
+        const gridB = document.createElement('div');
+        gridB.className = 'value-grid';
+        for (let i = 1; i <= 19; i++) {
+            const tile = document.createElement('div');
+            tile.className = 'jeopardy-tile';
+            const span = document.createElement('span');
+            span.className = 'tile-number';
+            span.innerText = i;
+            tile.appendChild(span);
+            tile.setAttribute('data-cat', 'B');
+            tile.setAttribute('data-idx', i);
+            gridB.appendChild(tile);
+        }
+        colB.appendChild(gridB);
+        
+        boardContainer.appendChild(colA);
+        boardContainer.appendChild(colB);
+        
+        // attach fresh click handlers
+        attachGlobalTileEvents();
+    }
+    
+    function attachGlobalTileEvents() {
+        const allTiles = document.querySelectorAll('.jeopardy-tile');
+        allTiles.forEach(tile => {
+            // clone to remove any previous listeners
+            const newTile = tile.cloneNode(true);
+            tile.parentNode.replaceChild(newTile, tile);
+            const cat = newTile.getAttribute('data-cat');
+            const idx = parseInt(newTile.getAttribute('data-idx'));
+            newTile.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (currentMode === 'edit') {
+                    handleEditTileClick(cat, idx, newTile);
+                } else if (currentMode === 'play') {
+                    handlePlayTileClick(cat, idx, newTile);
+                }
+            });
+            // re-set attributes and UI updates
+            newTile.setAttribute('data-cat', cat);
+            newTile.setAttribute('data-idx', idx);
+            if (cat === 'A') updateTileUI(newTile, 'A', idx);
+            else updateTileUI(newTile, 'B', idx);
+        });
+    }
+    
+    // mode switching with full UI refresh
+    function setMode(mode) {
+        currentMode = mode;
+        if (mode === 'edit') {
+            document.body.classList.add('edit-mode');
+            document.body.classList.remove('play-mode');
+            editBtn.classList.add('active');
+            playBtn.classList.remove('active');
+            // reattach events and refresh UI: remove all used classes, make tiles clickable, show badges
+            refreshAllTilesUI();
+            const tiles = document.querySelectorAll('.jeopardy-tile');
+            tiles.forEach(tile => {
+                tile.classList.remove('used');
+                tile.style.pointerEvents = 'auto';
+                const cat = tile.getAttribute('data-cat');
+                const idx = parseInt(tile.getAttribute('data-idx'));
+                updateTileUI(tile, cat, idx);
+            });
+            // Reset button visibility hint (no effect in edit mode, but keep enabled)
+        } else {
+            document.body.classList.remove('edit-mode');
+            document.body.classList.add('play-mode');
+            editBtn.classList.remove('active');
+            playBtn.classList.add('active');
+            // remove badges, apply 'used' styling based on used flags
+            const tiles = document.querySelectorAll('.jeopardy-tile');
+            tiles.forEach(tile => {
+                const badge = tile.querySelector('.upload-badge');
+                if (badge) badge.remove();
+                const cat = tile.getAttribute('data-cat');
+                const idx = parseInt(tile.getAttribute('data-idx'));
+                const isUsed = (cat === 'A') ? usedA[idx] : usedB[idx];
+                if (isUsed) {
+                    tile.classList.add('used');
+                    tile.style.pointerEvents = 'none';
+                } else {
+                    tile.classList.remove('used');
+                    tile.style.pointerEvents = 'auto';
+                }
+                // update number (already present) and no badge
+                const span = tile.querySelector('.tile-number');
+                if (span) span.innerText = idx;
+            });
+            // also run general UI refresh for consistency
+            refreshAllTilesUI();
+        }
+    }
+    
+    // ----- initialisation -----
+    loadFromLocalStorage();
+    buildBoard();           // creates board with tiles
+    setMode('edit');        // start in edit mode
+    
+    // toggle button event listeners
+    editBtn.addEventListener('click', () => {
+        if (currentMode !== 'edit') setMode('edit');
+    });
+    playBtn.addEventListener('click', () => {
+        if (currentMode !== 'play') setMode('play');
+    });
+    
+    // Reset button functionality: only resets the used flags (greyed tiles)
+    resetPlayBtn.addEventListener('click', () => {
+        resetPlayModeState();
+    });
+    
+    // modal close events
+    closeModalBtn.addEventListener('click', closeModalFunc);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModalFunc(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.style.display === 'flex') closeModalFunc(); });
+    
+    // auto-save before close
+    window.addEventListener('beforeunload', () => {
+        saveToLocalStorage();
+    });
+</script>
+</body>
+</html>
